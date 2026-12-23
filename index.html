@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Life RPG Tracker v7</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f19;
+      --card: #131a29;
+      --card-2: #192236;
+      --border: #263248;
+      --border-soft: #1d273d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --danger: #f43f5e;
+      --radius: 14px;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.45; min-height: 100%; overflow-x: hidden; }
+    body {
+      background-image:
+        radial-gradient(circle at 12% 4%, rgba(56,189,248,0.08), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(167,139,250,0.08), transparent 38%),
+        radial-gradient(circle at 50% 96%, rgba(16,185,129,0.06), transparent 40%);
+      padding-bottom: 80px;
+    }
+    button, input, textarea { font-family: inherit; color: inherit; }
+    button { background: none; border: none; cursor: pointer; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 12px; }
+
+    /* Header */
+    .hdr {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(11,15,25,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 10px 0; margin-bottom: 12px;
+    }
+    .hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-ico {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 19px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(16,185,129,0.2));
+      border: 1px solid rgba(245,158,11,0.45);
+    }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: 0.02em; }
+    .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hdr-btns { display: flex; gap: 6px; }
+    .ico-btn {
+      min-width: 38px; height: 38px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      display: grid; place-items: center; font-size: 16px;
+    }
+    .ico-btn:hover:not(:disabled) { border-color: var(--cyan); background: var(--card-2); }
+    .ico-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Bottom Nav */
+    .bnav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      background: rgba(11,15,25,0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    .bnav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; min-height: 46px; border-radius: 10px;
+      color: var(--dim); font-size: 10px; font-weight: 700;
+    }
+    .bnav-btn .ico { font-size: 17px; line-height: 1.1; }
+    .bnav-btn.active { color: #6ee7b7; background: rgba(16,185,129,0.13); }
+
+    /* Common UI */
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-wrap { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .card {
+      background: linear-gradient(155deg, rgba(25,34,54,0.92), rgba(19,26,41,0.98));
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--card-2); white-space: nowrap;
+    }
+    .b-amber { color: #fcd34d; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.14); }
+    .b-emerald { color: #6ee7b7; border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.14); }
+    .b-cyan { color: #7dd3fc; border-color: rgba(56,189,248,0.45); background: rgba(56,189,248,0.14); }
+    .b-violet { color: #c4b5fd; border-color: rgba(167,139,250,0.45); background: rgba(167,139,250,0.14); }
+    .b-danger { color: #fda4af; border-color: rgba(244,63,94,0.45); background: rgba(244,63,94,0.14); }
+
+    .btn {
+      min-height: 38px; padding: 8px 13px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: #052e16; }
+    .btn-amber { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1000; }
+    .btn-cyan { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #082f49; }
+    .btn-ghost { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.45); color: #fda4af; }
+
+    .bar-track { width: 100%; height: 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border-soft); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    .banner {
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.45;
+      border: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .banner-cyan { background: rgba(2,132,199,0.14); border-color: rgba(56,189,248,0.45); color: #bae6fd; }
+    .banner-danger { background: rgba(244,63,94,0.12); border-color: rgba(244,63,94,0.4); color: #fecdd3; }
+    .banner-amber { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.45); color: #fde68a; }
+
+    /* Hero & Stats Grid */
+    .hero {
+      border-color: rgba(245,158,11,0.42);
+      background: linear-gradient(145deg, rgba(245,158,11,0.12), rgba(19,26,41,0.97) 58%, rgba(16,185,129,0.1));
+    }
+    .lv-box {
+      width: 60px; height: 60px; border-radius: 14px; flex-shrink: 0;
+      border: 2px solid rgba(245,158,11,0.65);
+      background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(16,185,129,0.18));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px rgba(245,158,11,0.22);
+    }
+    .lv-box small { font-size: 9px; font-weight: 800; color: #fde68a; letter-spacing: 0.06em; line-height: 1; }
+    .lv-box span { font-size: 22px; font-weight: 900; font-family: var(--mono); line-height: 1.1; }
+    .hero-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+    .h-chip { background: var(--bg); border: 1px solid var(--border-soft); border-radius: 10px; padding: 7px 9px; text-align: center; }
+    .h-chip small { display: block; font-size: 10px; color: var(--muted); }
+    .h-chip strong { font-size: 13px; font-family: var(--mono); }
+
+    .mini-hm { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 8px; }
+    .mini-cell { aspect-ratio: 1; border-radius: 4px; border: 1px solid rgba(255,255,255,0.05); display: grid; place-items: center; font-size: 9px; cursor: pointer; }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 880px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 13px; cursor: pointer; position: relative; overflow: hidden;
+      display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+    .stat-card:hover { transform: translateY(-2px); border-color: rgba(16,185,129,0.55); }
+    .stat-card.disc { border-color: rgba(245,158,11,0.45); }
+    @media (min-width: 880px) { .stat-card.disc { grid-column: span 3; } }
+    .stat-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .stat-ico {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 18px;
+    }
+    .rem-txt { font-size: 11px; font-weight: 700; color: #fde68a; }
+
+    /* Skill Tree */
+    .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .pill {
+      flex-shrink: 0; min-height: 38px; padding: 6px 11px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .pill.active { color: #0b0f19; border-color: transparent; font-weight: 800; }
+    .task-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .task-card.done {
+      background: linear-gradient(145deg, rgba(16,185,129,0.14), rgba(11,15,25,0.96));
+      border-color: rgba(16,185,129,0.65);
+      box-shadow: 0 0 14px rgba(16,185,129,0.14);
+    }
+    .task-chk {
+      width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+      border: 2px solid #475569; background: var(--card);
+      display: grid; place-items: center; font-size: 14px; font-weight: 900; color: transparent;
+    }
+    .task-card.done .task-chk { background: var(--emerald); border-color: var(--emerald); color: #052e16; }
+    .act-btn {
+      min-height: 30px; padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 700;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .act-btn.del { color: #fda4af; border-color: rgba(244,63,94,0.38); background: rgba(244,63,94,0.1); }
+    .disc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .disc-item {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700;
+    }
+    .disc-item.done { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.12); color: #6ee7b7; }
+
+    /* Heatmap */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    @media (min-width: 600px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi { background: var(--bg); border: 1px solid var(--border-soft); border-radius: 10px; padding: 9px 11px; }
+    .kpi small { display: block; font-size: 11px; color: var(--muted); }
+    .kpi strong { font-size: 17px; font-family: var(--mono); }
+    .range-tabs { display: inline-flex; gap: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
+    .range-tab { padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .range-tab.active { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .hm-scroll { overflow-x: auto; padding: 6px 0; }
+    .hm-matrix { display: inline-flex; gap: 3px; }
+    .hm-col { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; }
+    .hm-cell {
+      width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.04);
+      display: grid; place-items: center; font-size: 8px; cursor: pointer;
+    }
+    .hm-cell.future { opacity: 0.25; pointer-events: none; }
+    .hm-cell.today { outline: 1px solid #f1f5f9; }
+    .hm-cell.sel { outline: 2px solid var(--amber); }
+    .lv0 { background: #151b2a; }
+    .lv1 { background: #064e3b; }
+    .lv2 { background: #047857; }
+    .lv3 { background: #10b981; }
+    .lv4 { background: #34d399; box-shadow: 0 0 6px rgba(52,211,153,0.45); }
+    .lv-frz { background: #0284c7; border-color: var(--cyan); color: #e0f2fe; }
+    .hm-detail { margin-top: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; font-size: 12px; }
+
+    /* Charts & Journal */
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 760px) { .two-col { grid-template-columns: 1fr 1fr; } }
+    .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .mood-btn {
+      padding: 8px 4px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 700; color: var(--muted);
+    }
+    .mood-btn.active { border-color: var(--emerald); background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .inp { width: 100%; padding: 9px 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 13px; outline: none; }
+    .inp:focus { border-color: var(--cyan); }
+    .lbl { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    input[type="range"] { width: 100%; accent-color: var(--emerald); }
+    .list-scroll { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .list-item { background: var(--bg); border: 1px solid var(--border-soft); border-radius: 10px; padding: 10px; font-size: 12px; }
+
+    /* Shop */
+    .shop-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 600px) { .shop-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    /* Modals & Toasts */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(5,8,15,0.8); backdrop-filter: blur(5px);
+      display: grid; place-items: center; padding: 14px;
+    }
+    .modal {
+      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+    }
+    .toasts {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 130;
+      display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+      width: calc(100% - 24px); max-width: 420px;
+    }
+    .toast {
+      padding: 8px 14px; border-radius: 999px; background: rgba(19,26,41,0.97);
+      border: 1px solid var(--border); font-size: 12px; font-weight: 700; text-align: center;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.7);
+      animation: fadeToast 2.6s ease forwards;
+    }
+    @keyframes fadeToast {
+      0% { opacity: 0; transform: translateY(-8px); }
+      12% { opacity: 1; transform: translateY(0); }
+      82% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-10px); }
+    }
+    .xp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin: 10px 0; }
+    .xp-tab { min-height: 36px; border-radius: 8px; font-size: 12px; font-weight: 800; color: var(--muted); }
+    .xp-tab.active { background: rgba(245,158,11,0.2); color: #fde68a; border: 1px solid rgba(245,158,11,0.4); }
+    table.xp-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.xp-tbl th, table.xp-tbl td { padding: 7px 6px; border-bottom: 1px solid var(--border-soft); text-align: left; }
+    table.xp-tbl th { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    table.xp-tbl tr.cur { background: rgba(16,185,129,0.14); color: #6ee7b7; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="toasts" class="toasts"></div>
+
+  <header class="hdr">
+    <div class="wrap hdr-row">
+      <div class="brand">
+        <div class="brand-ico">⚔️</div>
+        <div style="min-width:0">
+          <div class="brand-title">LIFE RPG</div>
+          <div class="brand-sub">
+            <span id="hdr-date" class="badge b-cyan mono">--</span>
+            <span id="hdr-sim-badge" class="badge b-amber hidden">Ngày giả lập</span>
+          </div>
+        </div>
+      </div>
+      <div class="hdr-btns">
+        <button id="btn-undo" class="ico-btn" title="Hoàn tác" disabled>↩️</button>
+        <button id="btn-sound" class="ico-btn" title="Bật/Tắt âm thanh">🔊</button>
+        <button id="btn-settings" class="ico-btn" title="Cài đặt">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap stack">
+    <div id="day-banner" class="banner hidden">
+      <div id="day-banner-txt"></div>
+      <button id="btn-close-banner" style="font-size:14px;color:inherit;">✕</button>
+    </div>
+
+    <!-- TAB 1: CHỈ SỐ -->
+    <section id="tab-stats" class="stack">
+      <div class="card hero">
+        <div class="row-wrap">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="lv-box">
+              <small>LEVEL</small>
+              <span id="hero-lv">1</span>
+            </div>
+            <div>
+              <div style="font-size:16px;font-weight:800;" id="hero-title">Người Mới Khởi Động</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">Tổng XP: <strong id="hero-total-xp" class="mono" style="color:var(--cyan)">0</strong> • <span id="hero-today-cnt">0/6 nhánh hôm nay</span></div>
+            </div>
+          </div>
+          <button id="btn-open-xp-tbl" class="btn btn-ghost btn-sm">📜 Bảng Mốc XP</button>
+        </div>
+
+        <div class="hero-chips">
+          <div class="h-chip"><small>Gold</small><strong id="hero-gold" style="color:#fcd34d">0</strong></div>
+          <div class="h-chip"><small>Streak</small><strong id="hero-streak" style="color:#fb923c">🔥 0 ngày</strong></div>
+          <div class="h-chip"><small>Đóng băng</small><strong id="hero-freeze" style="color:var(--cyan)">❄️ 0 thẻ</strong></div>
+        </div>
+
+        <div class="row mono" style="font-size:11px;margin-bottom:4px;">
+          <span id="hero-frac" style="color:#6ee7b7;font-weight:700;">0 / 700 XP</span>
+          <span id="hero-rem" class="rem-txt">Còn 700 XP nữa lên Level 2</span>
+        </div>
+        <div class="bar-track" style="height:11px;">
+          <div id="hero-bar" class="bar-fill" style="width:0%;background:linear-gradient(90deg,#10b981,#38bdf8,#f59e0b);"></div>
+        </div>
+
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-soft);">
+          <div class="row" style="font-size:11px;color:var(--muted);">
+            <span>🗺️ 14 ngày gần nhất</span>
+            <button id="btn-go-charts" style="color:var(--cyan);font-weight:700;">Xem đầy đủ →</button>
+          </div>
+          <div id="mini-hm" class="mini-hm"></div>
+        </div>
+      </div>
+
+      <div id="stats-grid" class="stats-grid"></div>
+    </section>
+
+    <!-- TAB 2: KỸ NĂNG -->
+    <section id="tab-skills" class="stack hidden">
+      <div id="skill-pills" class="pills"></div>
+      <div id="skill-body" class="stack"></div>
+    </section>
+
+    <!-- TAB 3: BIỂU ĐỒ -->
+    <section id="tab-charts" class="stack hidden">
+      <div class="card">
+        <div class="row-wrap">
+          <div>
+            <h2 style="font-size:15px;font-weight:800;">🗺️ Bản Đồ Nhiệt Hoạt Động</h2>
+            <p style="font-size:11px;color:var(--muted);">Cường độ hoàn thành 6 nhánh cốt lõi & ngày đóng băng ❄️</p>
+          </div>
+          <div class="range-tabs">
+            <button class="range-tab active" data-range="12w">12 tuần</button>
+            <button class="range-tab" data-range="6m">6 tháng</button>
+            <button class="range-tab" data-range="1y">Cả năm</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><small>Ngày Full 6/6</small><strong id="kpi-full" style="color:var(--amber)">0</strong></div>
+          <div class="kpi"><small>Ngày hoạt động</small><strong id="kpi-act" style="color:var(--emerald)">0</strong></div>
+          <div class="kpi"><small>Chuỗi dài nhất</small><strong id="kpi-best" style="color:#fb923c">0 ngày</strong></div>
+          <div class="kpi"><small>XP tháng này</small><strong id="kpi-mxp" style="color:var(--cyan)">0</strong></div>
+        </div>
+        <div id="hm-scroll" class="hm-scroll"><div id="hm-grid" class="hm-matrix"></div></div>
+        <div id="hm-detail" class="hm-detail"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">🕸️ Biểu Đồ Radar 7 Cạnh</h3>
+          <div id="radar-wrap" style="display:grid;place-items:center;"></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">📊 Xếp Hạng XP Các Nhánh</h3>
+          <div id="rank-wrap" class="stack" style="gap:9px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: NHẬT KÝ -->
+    <section id="tab-journal" class="stack hidden">
+      <form id="j-form" class="card stack">
+        <div class="row-wrap">
+          <h2 style="font-size:15px;font-weight:800;">🌙 Check-in Hôm Nay</h2>
+          <span id="j-badge" class="badge b-emerald">+15 XP Mental</span>
+        </div>
+        <div>
+          <label class="lbl">Tâm trạng</label>
+          <div id="j-moods" class="mood-row"></div>
+        </div>
+        <div>
+          <div class="row"><label class="lbl" style="margin:0">Năng lượng</label><span id="j-en-val" class="mono" style="font-size:12px;color:#6ee7b7;font-weight:700;">60%</span></div>
+          <input id="j-en" type="range" min="0" max="100" step="5" value="60" />
+        </div>
+        <div>
+          <div class="row"><label class="lbl" style="margin:0">Giờ ngủ đêm qua</label><span id="j-sl-val" class="mono" style="font-size:12px;color:#c4b5fd;font-weight:700;">7.5h</span></div>
+          <input id="j-sl" type="range" min="1" max="18" step="0.5" value="7.5" />
+        </div>
+        <div>
+          <label class="lbl" for="j-note">Ghi chú ngắn</label>
+          <textarea id="j-note" class="inp" rows="3" maxlength="300" placeholder="Hôm nay bạn cảm thấy thế nào?"></textarea>
+        </div>
+        <button id="j-submit" type="submit" class="btn btn-primary">Lưu Nhật Ký (+15 XP Mental Health)</button>
+      </form>
+
+      <div class="card">
+        <h3 style="font-size:14px;font-weight:800;margin-bottom:6px;">📈 Xu hướng Giờ ngủ & Năng lượng (14 ngày)</h3>
+        <div id="j-trend" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">🗂️ Lịch sử check-in</h3>
+        <div id="j-list" class="list-scroll"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CỬA HÀNG -->
+    <section id="tab-shop" class="stack hidden">
+      <div class="card row-wrap">
+        <div>
+          <h2 style="font-size:15px;font-weight:800;">🛒 Cửa Hàng Đổi Thưởng</h2>
+          <p style="font-size:11px;color:var(--muted);">Tự thưởng khi hoàn thành mục tiêu hoặc mua Thẻ Đóng Băng Streak.</p>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="badge b-amber mono" id="shop-gold">🪙 0 Gold</span>
+          <button id="btn-add-rw" class="btn btn-amber btn-sm">+ Thêm phần thưởng</button>
+        </div>
+      </div>
+
+      <div class="card row-wrap" style="border-color:rgba(56,189,248,0.5);background:linear-gradient(135deg,rgba(2,132,199,0.2),rgba(19,26,41,0.96));">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:28px;">❄️</div>
+          <div>
+            <div style="font-size:14px;font-weight:800;">Thẻ Đóng Băng Streak <span id="shop-frz" class="badge b-cyan" style="margin-left:4px;">0 thẻ</span></div>
+            <div style="font-size:11px;color:var(--muted);">Tự động bảo vệ Streak khi bạn bỏ lỡ 1 ngày.</div>
+          </div>
+        </div>
+        <button id="btn-buy-frz" class="btn btn-cyan btn-sm">Mua (50 Gold)</button>
+      </div>
+
+      <div id="shop-grid" class="shop-grid"></div>
+
+      <div class="card">
+        <h3 style="font-size:14px;font-weight:800;margin-bottom:8px;">🎁 Lịch sử đổi thưởng</h3>
+        <div id="shop-log" class="list-scroll" style="max-height:200px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bnav">
+    <button class="bnav-btn active" data-tab="stats"><span class="ico">🛡️</span><span>Chỉ Số</span></button>
+    <button class="bnav-btn" data-tab="skills"><span class="ico">🌳</span><span>Kỹ Năng</span></button>
+    <button class="bnav-btn" data-tab="charts"><span class="ico">📊</span><span>Biểu Đồ</span></button>
+    <button class="bnav-btn" data-tab="journal"><span class="ico">🌙</span><span>Nhật Ký</span></button>
+    <button class="bnav-btn" data-tab="shop"><span class="ico">🛒</span><span>Cửa Hàng</span></button>
+  </nav>
+
+  <!-- MODALS -->
+  <div id="m-task" class="modal-bg hidden">
+    <div class="modal stack">
+      <h3 id="mt-title" style="font-size:16px;font-weight:800;">Thêm nhiệm vụ</h3>
+      <form id="mt-form" class="stack">
+        <input type="hidden" id="mt-bid" /><input type="hidden" id="mt-tid" />
+        <div><label class="lbl">Tên nhiệm vụ *</label><input id="mt-name" class="inp" required maxlength="90" /></div>
+        <div><label class="lbl">Mô tả</label><input id="mt-desc" class="inp" maxlength="140" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label class="lbl">XP (5–200)</label><input id="mt-xp" class="inp mono" type="number" min="5" max="200" required /></div>
+          <div><label class="lbl">Gold (0–200)</label><input id="mt-gold" class="inp mono" type="number" min="0" max="200" required /></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:1">Lưu</button>
+          <button type="button" class="btn btn-ghost" data-close="m-task">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="m-rw" class="modal-bg hidden">
+    <div class="modal stack">
+      <h3 id="mr-title" style="font-size:16px;font-weight:800;">Thêm phần thưởng</h3>
+      <form id="mr-form" class="stack">
+        <input type="hidden" id="mr-id" />
+        <div><label class="lbl">Tên phần thưởng *</label><input id="mr-name" class="inp" required maxlength="80" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label class="lbl">Giá (Gold)</label><input id="mr-cost" class="inp mono" type="number" min="5" max="5000" value="60" required /></div>
+          <div><label class="lbl">Icon</label><input id="mr-icon" class="inp" maxlength="4" value="🎁" /></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn btn-amber" style="flex:1">Lưu</button>
+          <button type="button" class="btn btn-ghost" data-close="m-rw">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="m-disc" class="modal-bg hidden">
+    <div class="modal stack">
+      <h3 style="font-size:16px;font-weight:800;">✏️ Sửa thưởng Discipline (6/6)</h3>
+      <form id="md-form" class="stack">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label class="lbl">XP (10–200)</label><input id="md-xp" class="inp mono" type="number" min="10" max="200" required /></div>
+          <div><label class="lbl">Gold (0–200)</label><input id="md-gold" class="inp mono" type="number" min="0" max="200" required /></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn btn-amber" style="flex:1">Lưu</button>
+          <button type="button" class="btn btn-ghost" data-close="m-disc">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="m-xp" class="modal-bg hidden">
+    <div class="modal">
+      <div class="row">
+        <h3 style="font-size:16px;font-weight:800;">📜 Bảng Mốc XP (Lv 1 → 100)</h3>
+        <button class="ico-btn" style="min-width:32px;height:32px;font-size:13px;" data-close="m-xp">✕</button>
+      </div>
+      <div class="xp-tabs">
+        <button id="xpt-total" class="xp-tab active">👑 Nhân Vật (700+ XP)</button>
+        <button id="xpt-skill" class="xp-tab">🌳 Nhánh Kỹ Năng (200+ XP)</button>
+      </div>
+      <p id="xpt-desc" style="font-size:11px;color:var(--muted);margin-bottom:8px;"></p>
+      <div id="xpt-body" style="overflow-x:auto;"></div>
+    </div>
+  </div>
+
+  <div id="m-settings" class="modal-bg hidden">
+    <div class="modal stack">
+      <div class="row">
+        <h3 style="font-size:16px;font-weight:800;">⚙️ Cài đặt & Sao lưu</h3>
+        <button class="ico-btn" style="min-width:32px;height:32px;font-size:13px;" data-close="m-settings">✕</button>
+      </div>
+      <div class="card" style="padding:11px;background:var(--bg);border-color:rgba(56,189,248,0.4);">
+        <div style="font-size:12px;font-weight:800;color:var(--cyan);margin-bottom:4px;">🧪 Giả lập qua ngày mới (+1 ngày Test)</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Ngày trong app: <strong id="cfg-date" class="mono">--</strong></div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-sim-next" class="btn btn-cyan btn-sm" style="flex:1">⏭ +1 ngày Test</button>
+          <button id="btn-sim-real" class="btn btn-ghost btn-sm hidden">Về ngày thực</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button id="btn-export" class="btn btn-primary btn-sm">⬇ Xuất JSON</button>
+        <label class="btn btn-ghost btn-sm" style="cursor:pointer;">⬆ Nhập JSON<input id="inp-import" type="file" accept=".json,application/json" class="hidden" /></label>
+      </div>
+      <button id="btn-restore" class="btn btn-ghost btn-sm">🌳 Khôi phục 4 nhiệm vụ mặc định</button>
+      <button id="btn-reset" class="btn btn-danger btn-sm">🔄 Reset toàn bộ về Level 1 (0 XP)</button>
+    </div>
+  </div>
+
+  <div id="m-confirm" class="modal-bg hidden">
+    <div class="modal" style="max-width:340px;text-align:center;">
+      <h3 id="cf-title" style="font-size:16px;font-weight:800;margin-bottom:6px;">Xác nhận</h3>
+      <p id="cf-body" style="font-size:12px;color:var(--muted);margin-bottom:14px;"></p>
+      <div style="display:flex;gap:8px;">
+        <button id="cf-ok" class="btn btn-danger" style="flex:1">Xác nhận</button>
+        <button class="btn btn-ghost" style="flex:1" data-close="m-confirm">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="m-lu" class="modal-bg hidden">
+    <div class="modal" style="max-width:340px;text-align:center;border-color:rgba(245,158,11,0.6);">
+      <div id="lu-ico" style="font-size:44px;">🎉</div>
+      <div id="lu-lbl" class="mono" style="font-size:11px;color:var(--amber);font-weight:800;letter-spacing:0.1em;margin-top:4px;">LEVEL UP!</div>
+      <h3 id="lu-name" style="font-size:19px;font-weight:800;margin:4px 0;">--</h3>
+      <p id="lu-desc" style="font-size:12px;color:var(--muted);margin-bottom:14px;">--</p>
+      <button class="btn btn-amber" style="width:100%" data-close="m-lu">Tiếp tục chiến!</button>
+    </div>
+  </div>
+
+  <script>
+    const KEY_V7 = 'life_rpg_v7_state';
+    const LEGACY_KEYS = ['life_rpg_v6_state', 'life_rpg_v5_state', 'life_rpg_v4_state', 'life_rpg_v3_state'];
+    const FREEZE_COST = 50;
+    const JOURNAL_XP = 15;
+    const CORE_IDS = ['eq', 'comm', 'lang', 'elec', 'phys', 'mental'];
+
+    const META = [
+      { id: 'eq', name: 'EQ', short: 'EQ', color: '#a78bfa', ico: '💜' },
+      { id: 'comm', name: 'Giao tiếp', short: 'Giao tiếp', color: '#38bdf8', ico: '💬' },
+      { id: 'lang', name: 'Ngôn ngữ', short: 'Ngôn ngữ', color: '#2dd4bf', ico: '🌐' },
+      { id: 'elec', name: 'Chuyên môn ngành Điện', short: 'Ngành Điện', color: '#f59e0b', ico: '⚡' },
+      { id: 'phys', name: 'Thể chất', short: 'Thể chất', color: '#10b981', ico: '💪' },
+      { id: 'mental', name: 'Mental Health', short: 'Mental', color: '#f472b6', ico: '🧠' },
+      { id: 'disc', name: 'Discipline', short: 'Discipline', color: '#eab308', ico: '👑' }
+    ];
+
+    const MOODS = [
+      { l: 'Tuyệt vời', e: '🔥' }, { l: 'Ổn', e: '🙂' }, { l: 'Bình thường', e: '😐' },
+      { l: 'Mệt', e: '😞' }, { l: 'Tụt mood', e: '😫' }
+    ];
+
+    // Curve A: Main Character (Lv 1-10: 700, then up to 4300; Total Lv 100 = 215,700)
+    const TOTAL_TIERS = [
+      [1,10,700],[11,20,900],[21,30,1150],[31,40,1450],[41,50,1800],
+      [51,60,2200],[61,70,2650],[71,80,3150],[81,90,3700],[91,99,4300]
+    ];
+    // Curve B: Skill Branch (Lv 1-10: 200, then up to 1100; Total Lv 100 = 57,900)
+    const SKILL_TIERS = [
+      [1,10,200],[11,20,260],[21,30,330],[31,40,410],[41,50,500],
+      [51,60,600],[61,70,710],[71,80,830],[81,90,960],[91,99,1100]
+    ];
+
+    function buildCurve(tiers) {
+      const arr = [0];
+      tiers.forEach(([a, b, xp]) => { for (let i = a; i <= b; i++) arr[i] = xp; });
+      return arr;
+    }
+    const TOTAL_XP_TO_NEXT = buildCurve(TOTAL_TIERS);
+    const SKILL_XP_TO_NEXT = buildCurve(SKILL_TIERS);
+
+    function getLevelInfo(rawXp, curveArray) {
+      const xp = Math.max(0, Math.floor(Number(rawXp) || 0));
+      let rem = xp;
+      for (let lv = 1; lv < 100; lv++) {
+        const need = curveArray[lv];
+        if (rem < need) {
+          return {
+            level: lv, currentXp: rem, neededXp: need,
+            remainingXp: need - rem, percent: Math.min(100, Math.round((rem / need) * 100)), isMax: false
+          };
+        }
+        rem -= need;
+      }
+      return { level: 100, currentXp: 0, neededXp: 0, remainingXp: 0, percent: 100, isMax: true };
+    }
+
+    const fmt = n => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('vi-VN');
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const remText = info => info.isMax ? 'MAX Level 100' : `Còn ${fmt(info.remainingXp)} XP nữa lên Level ${info.level + 1}`;
+    const getRank = lv => lv >= 80 ? 'Huyền Thoại' : lv >= 60 ? 'Bậc Thầy Tự Chủ' : lv >= 40 ? 'Kỹ Sư Thực Chiến' : lv >= 25 ? 'Chiến Binh Cân Bằng' : lv >= 10 ? 'Tập Sự Bền Bỉ' : 'Người Mới Khởi Động';
+
+    // Local timezone date helpers (UTC+7 safe)
+    const toDateStr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const parseDate = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, (m||1)-1, d||1); };
+    const addDays = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return toDateStr(d); };
+    const diffDays = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 86400000);
+    const realToday = () => toDateStr(new Date());
+
+    function defaultTasks() {
+      const t = (id, name, desc, xp, gold) => ({ id, name, desc, xp, gold, doneToday: false, awXp: 0, awGold: 0 });
+      return {
+        eq: [
+          t('eq1','Dừng 3 giây trước khi nói thẳng','Khựng lại kiểm tra cảm xúc trước khi góp ý',25,20),
+          t('eq2','Ghi nhận cảm xúc trước khi góp ý','Nói 1 câu đồng cảm trước khi phân tích',25,20),
+          t('eq3','Viết lại 1 câu lỡ lời & cách nói khác','Tập diễn đạt nhẹ nhàng, đúng trọng tâm',20,15),
+          t('eq4','Đặt mình vào vị trí người đối diện','Nhìn lại tình huống từ góc độ của họ',20,15)
+        ],
+        comm: [
+          t('co1','Chào hỏi/hỏi thăm 1 người quen','Giữ kết nối xã hội nhẹ nhàng trong ngày',20,15),
+          t('co2','Lắng nghe không ngắt lời 10 phút','Tập trung nghe người khác chia sẻ',25,20),
+          t('co3','Khen thật lòng 1 người','Ghi nhận điểm tốt của người xung quanh',20,15),
+          t('co4','Chia sẻ góc nhìn dùng "mình thấy..."','Tránh phán xét hay công kích trực tiếp',25,20)
+        ],
+        lang: [
+          t('la1','Học 5 từ vựng mới','Ghi nhớ và đặt 1 câu ví dụ',20,15),
+          t('la2','Nghe tiếng Anh 10 phút','Nghe podcast/video chủ động',25,20),
+          t('la3','Đọc to 1 đoạn ngắn','Luyện phát âm và nhịp đọc',20,15),
+          t('la4','Viết 3 câu nhật ký bằng ngoại ngữ','Tập phản xạ viết tự nhiên',25,20)
+        ],
+        elec: [
+          t('el1','Đọc sơ đồ mạch điện','Xem lại ký hiệu và nguyên lý cơ bản',30,25),
+          t('el2','Ôn mạch điều khiển cơ bản','Contactor, rơ-le nhiệt, mạch tự giữ',30,25),
+          t('el3','Tìm hiểu PLC / cảm biến','Ôn logic điều khiển và ứng dụng thực tế',30,25),
+          t('el4','Ôn quy tắc an toàn điện','Quy trình bảo hộ và xử lý sự cố',20,15)
+        ],
+        phys: [
+          t('ph1','Mở rèm & uống 1 ly nước khi dậy','Đánh thức cơ thể ngay khi thức giấc',15,10),
+          t('ph2','Đi bộ / giãn cơ 10 phút','Giảm ì ạch khi ở nhà lâu',20,15),
+          t('ph3','Vận động / tập thể dục 25 phút','Đẩy nhịp tim và năng lượng lên',30,25),
+          t('ph4','Ra ngoài đón nắng 1 lần','Tiếp xúc ánh sáng tự nhiên mỗi ngày',20,15)
+        ],
+        mental: [
+          t('me1','Hít thở sâu 3 phút','Hạ nhịp căng thẳng trong đầu',20,15),
+          t('me2','Ghi 3 dòng mood trong ngày','Nhận diện cảm xúc và năng lượng',20,15),
+          t('me3','Ngưng so sánh bản thân 1 buổi','Tập trung vào nhịp độ riêng của mình',20,15),
+          t('me4','Dọn gọn góc ngồi 5 phút','Tạo không gian dễ chịu hơn',15,10)
+        ]
+      };
+    }
+
+    function defaultRewards() {
+      return [
+        { id: 'r1', name: 'Ly nước yêu thích', cost: 40, icon: '🧋' },
+        { id: 'r2', name: 'Xem 1 tập phim không tội lỗi', cost: 60, icon: '🎬' },
+        { id: 'r3', name: 'Nghỉ xả hơi 1 buổi chiều', cost: 80, icon: '🎮' },
+        { id: 'r4', name: 'Mua món đồ nhỏ dưới 100k', cost: 150, icon: '🎁' }
+      ];
+    }
+
+    function freshState() {
+      const today = realToday();
+      return {
+        v: 7, sound: true, virtualDayOffset: 0, lastActiveDate: today,
+        gold: 0, streak: 0, bestStreak: 0, todayStreakDone: false, freezeCards: 0,
+        stats: { eq: 0, comm: 0, lang: 0, elec: 0, phys: 0, mental: 0, disc: 0 },
+        dailyXp: { eq: 0, comm: 0, lang: 0, elec: 0, phys: 0, mental: 0 },
+        discRewardXp: 50, discRewardGold: 30, discGrantedXp: 0, discGrantedGold: 0,
+        tasks: defaultTasks(),
+        history: { [today]: { xp: 0, branches: [], frozen: false, journalClaimed: false } },
+        journal: [], rewards: defaultRewards(), redemptions: [], undo: []
+      };
+    }
+
+    function normalizeState(p) {
+      const d = freshState();
+      const s = { ...d, ...p, v: 7 };
+      s.stats = { ...d.stats, ...(p.stats || {}) };
+      s.dailyXp = { ...d.dailyXp, ...(p.dailyXp || {}) };
+      s.virtualDayOffset = Number(p.virtualDayOffset ?? p.simulatedDayOffset ?? 0) || 0;
+      s.lastActiveDate = typeof p.lastActiveDate === 'string' ? p.lastActiveDate : (typeof p.lastDate === 'string' ? p.lastDate : realToday());
+      s.todayStreakDone = Boolean(p.todayStreakDone ?? p.todayCountedForStreak);
+      s.discRewardXp = Math.min(200, Math.max(10, Number(p.discRewardXp ?? p.disciplineBonusXp ?? p.disciplineRewardXp ?? 50)));
+      s.discRewardGold = Math.min(200, Math.max(0, Number(p.discRewardGold ?? p.disciplineBonusGold ?? p.disciplineRewardGold ?? 30)));
+      s.discGrantedXp = Math.max(0, Number(p.discGrantedXp ?? p.disciplineGrantedXpToday ?? 0));
+      s.discGrantedGold = Math.max(0, Number(p.discGrantedGold ?? p.disciplineGrantedGoldToday ?? 0));
+      s.sound = p.sound !== false && p.soundEnabled !== false;
+      const srcTasks = p.tasks || p.skills;
+      s.tasks = defaultTasks();
+      if (srcTasks) {
+        CORE_IDS.forEach(id => {
+          if (Array.isArray(srcTasks[id])) {
+            s.tasks[id] = srcTasks[id].map(n => ({
+              id: String(n.id || ('t_' + Math.random().toString(36).slice(2,8))),
+              name: String(n.name || 'Nhiệm vụ'),
+              desc: String(n.desc || ''),
+              xp: Math.min(200, Math.max(5, Number(n.xp) || 20)),
+              gold: Math.min(200, Math.max(0, Number(n.gold) || 0)),
+              doneToday: Boolean(n.doneToday),
+              awXp: Number(n.awXp ?? n.awardedXpToday ?? (n.doneToday ? n.xp : 0)) || 0,
+              awGold: Number(n.awGold ?? n.awardedGoldToday ?? (n.doneToday ? n.gold : 0)) || 0
+            }));
+          }
+        });
+      }
+      const srcHist = p.history || p.dailyHistory;
+      s.history = {};
+      if (srcHist && typeof srcHist === 'object') {
+        Object.keys(srcHist).forEach(k => {
+          const h = srcHist[k] || {};
+          s.history[k] = {
+            xp: Math.max(0, Number(h.xp ?? h.totalXp ?? 0)),
+            branches: Array.isArray(h.branches) ? h.branches : (Array.isArray(h.branchesDone) ? h.branchesDone : []),
+            frozen: Boolean(h.frozen),
+            journalClaimed: Boolean(h.journalClaimed ?? h.journalRewardClaimed)
+          };
+        });
+      }
+      s.journal = Array.isArray(p.journal) ? p.journal : [];
+      s.rewards = Array.isArray(p.rewards) && p.rewards.length ? p.rewards : defaultRewards();
+      s.redemptions = Array.isArray(p.redemptions) ? p.redemptions : [];
+      s.undo = [];
+      return s;
+    }
+
+    function loadState() {
+      try {
+        const cur = localStorage.getItem(KEY_V7);
+        if (cur) return normalizeState(JSON.parse(cur));
+        for (const k of LEGACY_KEYS) {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const migrated = normalizeState(JSON.parse(raw));
+            localStorage.setItem(KEY_V7, JSON.stringify(migrated));
+            return migrated;
+          }
+        }
+      } catch (e) {}
+      return freshState();
+    }
+
+    let state = loadState();
+    let curTab = 'stats', curBranch = 'eq', hmRange = '12w', selDate = state.lastActiveDate, curMood = 'Bình thường', xpTab = 'total', confirmFn = null;
+    const save = () => { try { localStorage.setItem(KEY_V7, JSON.stringify(state)); } catch (e) {} };
+    const effectiveToday = () => addDays(realToday(), state.virtualDayOffset || 0);
+    const totalXp = () => META.reduce((a, m) => a + Math.max(0, state.stats[m.id] || 0), 0);
+    const mainInfo = () => getLevelInfo(totalXp(), TOTAL_XP_TO_NEXT);
+    const branchInfo = id => getLevelInfo(state.stats[id] || 0, SKILL_XP_TO_NEXT);
+    const doneBranches = () => CORE_IDS.filter(id => (state.dailyXp[id] || 0) > 0);
+    const ensureHist = d => {
+      if (!state.history[d]) state.history[d] = { xp: 0, branches: [], frozen: false, journalClaimed: false };
+      return state.history[d];
+    };
+
+    // Audio & UI Feedback
+    let actx = null;
+    function chime(freqs, dur = 0.09) {
+      if (!state.sound) return;
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        freqs.forEach((f, i) => {
+          const o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'triangle'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.06, actx.currentTime + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + i * 0.08 + dur);
+          o.connect(g); g.connect(actx.destination);
+          o.start(actx.currentTime + i * 0.08); o.stop(actx.currentTime + i * 0.08 + dur);
+        });
+      } catch (e) {}
+    }
+
+    function toast(msg, color = '#6ee7b7') {
+      const el = document.createElement('div');
+      el.className = 'toast'; el.style.borderColor = color; el.style.color = color; el.textContent = msg;
+      document.getElementById('toasts').appendChild(el);
+      setTimeout(() => el.remove(), 2650);
+    }
+
+    function showBanner(msg, type = 'cyan') {
+      const b = document.getElementById('day-banner');
+      b.className = `banner banner-${type}`;
+      document.getElementById('day-banner-txt').textContent = msg;
+      b.classList.remove('hidden');
+    }
+
+    function showLevelUp(name, lv, color, isMain) {
+      document.getElementById('lu-ico').textContent = isMain ? '👑' : '🎉';
+      document.getElementById('lu-lbl').textContent = isMain ? 'THĂNG CẤP NHÂN VẬT!' : 'THĂNG CẤP NHÁNH!';
+      document.getElementById('lu-name').textContent = name;
+      document.getElementById('lu-name').style.color = color;
+      document.getElementById('lu-desc').textContent = isMain
+        ? `Chúc mừng! Nhân vật chính đạt Level ${lv} (mốc 700+ XP/cấp).`
+        : `Tuyệt vời! Nhánh ${name} đạt Level ${lv} (mốc 200+ XP/cấp).`;
+      document.getElementById('m-lu').classList.remove('hidden');
+      chime(isMain ? [440, 554, 659, 880] : [523, 659, 784], 0.16);
+    }
+
+    function askConfirm(title, body, fn) {
+      document.getElementById('cf-title').textContent = title;
+      document.getElementById('cf-body').textContent = body;
+      confirmFn = fn;
+      document.getElementById('m-confirm').classList.remove('hidden');
+    }
+
+    function pushUndo() {
+      const snap = JSON.stringify({
+        gold: state.gold, streak: state.streak, bestStreak: state.bestStreak, todayStreakDone: state.todayStreakDone,
+        freezeCards: state.freezeCards, stats: state.stats, dailyXp: state.dailyXp,
+        discGrantedXp: state.discGrantedXp, discGrantedGold: state.discGrantedGold,
+        tasks: state.tasks, history: state.history, journal: state.journal, rewards: state.rewards, redemptions: state.redemptions
+      });
+      state.undo.push(snap);
+      if (state.undo.length > 10) state.undo.shift();
+    }
+
+    function syncDayAndDiscipline() {
+      const h = ensureHist(state.lastActiveDate);
+      const done = doneBranches();
+      h.branches = done;
+
+      if (done.length === 6 && state.discGrantedXp === 0) {
+        const oldM = mainInfo().level, oldD = branchInfo('disc').level;
+        state.stats.disc += state.discRewardXp;
+        state.gold += state.discRewardGold;
+        state.discGrantedXp = state.discRewardXp;
+        state.discGrantedGold = state.discRewardGold;
+        toast(`👑 Mở khóa Discipline! +${state.discRewardXp} XP & +${state.discRewardGold}G`, '#fcd34d');
+        const newM = mainInfo().level, newD = branchInfo('disc').level;
+        if (newM > oldM) showLevelUp('Nhân Vật Chính', newM, '#f59e0b', true);
+        else if (newD > oldD) showLevelUp('Discipline', newD, '#eab308', false);
+        else chime([523, 659, 784], 0.14);
+      } else if (done.length < 6 && state.discGrantedXp > 0) {
+        state.stats.disc = Math.max(0, state.stats.disc - state.discGrantedXp);
+        state.gold = Math.max(0, state.gold - state.discGrantedGold);
+        toast(`Thu hồi thưởng Discipline (-${state.discGrantedXp} XP • -${state.discGrantedGold}G)`, '#fda4af');
+        state.discGrantedXp = 0; state.discGrantedGold = 0;
+      }
+
+      h.xp = CORE_IDS.reduce((s, id) => s + (state.dailyXp[id] || 0), 0) + state.discGrantedXp;
+
+      if (done.length > 0 && !state.todayStreakDone) {
+        state.streak += 1; state.todayStreakDone = true;
+        state.bestStreak = Math.max(state.bestStreak || 0, state.streak);
+      } else if (done.length === 0 && state.todayStreakDone) {
+        state.streak = Math.max(0, state.streak - 1); state.todayStreakDone = false;
+      }
+    }
+
+    function advanceDay(targetDate) {
+      if (diffDays(state.lastActiveDate, targetDate) <= 0) return;
+      const missed = [];
+      let cur = state.lastActiveDate;
+      while (diffDays(cur, targetDate) > 0) {
+        const h = state.history[cur];
+        if (!h || ((h.branches?.length || 0) === 0 && !h.frozen)) missed.push(cur);
+        cur = addDays(cur, 1);
+      }
+      if (missed.length > 0) {
+        if (state.freezeCards >= missed.length) {
+          state.freezeCards -= missed.length;
+          missed.forEach(d => { ensureHist(d).frozen = true; });
+          showBanner(`❄️ Đã dùng ${missed.length} Thẻ Đóng Băng để giữ Streak (${state.streak} ngày)! Còn ${state.freezeCards} thẻ.`, 'cyan');
+          toast(`Dùng ${missed.length} Thẻ Đóng Băng ❄️`, '#7dd3fc');
+        } else {
+          state.streak = 0;
+          missed.forEach(d => ensureHist(d));
+          showBanner('Hôm qua bạn chưa hoàn thành nhiệm vụ — Streak đã đặt lại về 0 (XP và Level vẫn được giữ nguyên).', 'danger');
+          toast('Streak đặt lại về 0 (giữ nguyên XP)', '#fda4af');
+        }
+      }
+      CORE_IDS.forEach(id => {
+        state.dailyXp[id] = 0;
+        (state.tasks[id] || []).forEach(t => { t.doneToday = false; t.awXp = 0; t.awGold = 0; });
+      });
+      state.discGrantedXp = 0; state.discGrantedGold = 0; state.todayStreakDone = false;
+      state.lastActiveDate = targetDate; selDate = targetDate; ensureHist(targetDate);
+      save();
+    }
+
+    // Actions
+    function toggleTask(bid, tid) {
+      const task = (state.tasks[bid] || []).find(t => t.id === tid);
+      if (!task) return;
+      const m = META.find(x => x.id === bid);
+      pushUndo();
+      if (!task.doneToday) {
+        const oldM = mainInfo().level, oldB = branchInfo(bid).level;
+        task.doneToday = true; task.awXp = task.xp; task.awGold = task.gold;
+        state.stats[bid] += task.xp; state.dailyXp[bid] += task.xp; state.gold += task.gold;
+        toast(`+${task.xp} XP ${m.short} • +${task.gold}G`, m.color);
+        const newM = mainInfo().level, newB = branchInfo(bid).level;
+        if (newM > oldM) showLevelUp('Nhân Vật Chính', newM, '#f59e0b', true);
+        else if (newB > oldB) showLevelUp(m.name, newB, m.color, false);
+        else chime([587], 0.08);
+      } else {
+        const rx = task.awXp || task.xp, rg = task.awGold || task.gold;
+        task.doneToday = false; task.awXp = 0; task.awGold = 0;
+        state.stats[bid] = Math.max(0, state.stats[bid] - rx);
+        state.dailyXp[bid] = Math.max(0, state.dailyXp[bid] - rx);
+        state.gold = Math.max(0, state.gold - rg);
+        toast(`Bỏ tích (-${rx} XP • -${rg}G)`, '#94a3b8');
+        chime([330], 0.07);
+      }
+      syncDayAndDiscipline(); save(); render();
+    }
+
+    function openTaskModal(bid, tid = '') {
+      document.getElementById('mt-bid').value = bid;
+      document.getElementById('mt-tid').value = tid;
+      if (tid) {
+        const t = (state.tasks[bid] || []).find(x => x.id === tid);
+        document.getElementById('mt-title').textContent = 'Sửa nhiệm vụ';
+        document.getElementById('mt-name').value = t.name;
+        document.getElementById('mt-desc').value = t.desc || '';
+        document.getElementById('mt-xp').value = t.xp;
+        document.getElementById('mt-gold').value = t.gold;
+      } else {
+        document.getElementById('mt-title').textContent = 'Thêm nhiệm vụ mới';
+        document.getElementById('mt-name').value = '';
+        document.getElementById('mt-desc').value = '';
+        document.getElementById('mt-xp').value = 25;
+        document.getElementById('mt-gold').value = 20;
+      }
+      document.getElementById('m-task').classList.remove('hidden');
+    }
+
+    const hmClass = h => !h ? 'lv0' : h.frozen ? 'lv-frz' : h.xp >= 150 ? 'lv4' : h.xp >= 90 ? 'lv3' : h.xp >= 45 ? 'lv2' : h.xp > 0 ? 'lv1' : 'lv0';
+
+    // Renderers
+    function renderHeader() {
+      document.getElementById('hdr-date').textContent = state.lastActiveDate;
+      document.getElementById('hdr-sim-badge').classList.toggle('hidden', !state.virtualDayOffset);
+      document.getElementById('btn-undo').disabled = state.undo.length === 0;
+      document.getElementById('btn-sound').textContent = state.sound ? '🔊' : '🔇';
+    }
+
+    function renderStats() {
+      const mi = mainInfo();
+      document.getElementById('hero-lv').textContent = mi.level;
+      document.getElementById('hero-title').textContent = getRank(mi.level);
+      document.getElementById('hero-total-xp').textContent = fmt(totalXp());
+      document.getElementById('hero-today-cnt').textContent = `${doneBranches().length}/6 nhánh hôm nay`;
+      document.getElementById('hero-gold').textContent = fmt(state.gold);
+      document.getElementById('hero-streak').textContent = `🔥 ${state.streak} ngày`;
+      document.getElementById('hero-freeze').textContent = `❄️ ${state.freezeCards} thẻ`;
+      document.getElementById('hero-frac').textContent = mi.isMax ? 'MAX' : `${fmt(mi.currentXp)} / ${fmt(mi.neededXp)} XP (${mi.percent}%)`;
+      document.getElementById('hero-rem').textContent = remText(mi);
+      document.getElementById('hero-bar').style.width = `${mi.percent}%`;
+
+      let mini = '';
+      for (let i = 13; i >= 0; i--) {
+        const ds = addDays(state.lastActiveDate, -i), h = state.history[ds];
+        mini += `<div class="mini-cell ${hmClass(h)}" style="${ds === state.lastActiveDate ? 'outline:1px solid #f1f5f9;' : ''}" title="${ds}: ${h?.xp || 0} XP">${h?.frozen ? '❄' : ''}</div>`;
+      }
+      document.getElementById('mini-hm').innerHTML = mini;
+
+      document.getElementById('stats-grid').innerHTML = META.map(m => {
+        const info = branchInfo(m.id), isDisc = m.id === 'disc';
+        const doneCnt = doneBranches().length;
+        const badge = isDisc
+          ? (state.discGrantedXp > 0 ? `<span class="badge b-amber">Xong 6/6 (+${state.discGrantedXp} XP)</span>` : `<span class="badge b-danger">${doneCnt}/6 nhánh hôm nay</span>`)
+          : ((state.dailyXp[m.id] || 0) > 0 ? `<span class="badge b-emerald">Xong hôm nay (+${state.dailyXp[m.id]} XP)</span>` : `<span class="badge" style="color:var(--dim)">Chưa làm</span>`);
+        return `
+          <div class="stat-card ${isDisc ? 'disc' : ''}" data-jump="${m.id}">
+            <div class="stat-accent" style="background:${m.color}"></div>
+            <div class="row">
+              <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+                <div class="stat-ico" style="background:${m.color}22;color:${m.color}">${m.ico}</div>
+                <div style="min-width:0;">
+                  <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.name)}</div>
+                  <div class="mono" style="font-size:11px;color:${m.color};font-weight:700;">Level ${info.level} <span style="color:var(--dim)">• ${fmt(state.stats[m.id])} XP</span></div>
+                </div>
+              </div>
+              <span style="color:var(--dim)">→</span>
+            </div>
+            <div>
+              <div class="row mono" style="font-size:10px;color:var(--muted);margin-bottom:3px;">
+                <span>${info.isMax ? 'MAX' : `${fmt(info.currentXp)} / ${fmt(info.neededXp)} XP`}</span>
+                <span>${info.percent}%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${info.percent}%;background:${m.color}"></div></div>
+              <div class="rem-txt" style="margin-top:4px;">${remText(info)}</div>
+            </div>
+            <div>${badge}</div>
+          </div>
+        `;
+      }).join('');
+      document.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => { curBranch = el.dataset.jump; switchTab('skills'); });
+    }
+
+    function renderSkills() {
+      document.getElementById('skill-pills').innerHTML = META.map(m => {
+        const act = curBranch === m.id;
+        return `<button class="pill ${act ? 'active' : ''}" data-b="${m.id}" style="${act ? `background:${m.color}` : ''}">${m.ico} ${esc(m.short)} <span class="mono" style="font-size:10px">Lv${branchInfo(m.id).level}</span></button>`;
+      }).join('');
+      document.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { curBranch = b.dataset.b; renderSkills(); });
+
+      const m = META.find(x => x.id === curBranch), bi = branchInfo(curBranch), box = document.getElementById('skill-body');
+      const headerHtml = `
+        <div class="card" style="border-color:${m.color}66;">
+          <div class="row-wrap" style="margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="stat-ico" style="background:${m.color}22;color:${m.color}">${m.ico}</div>
+              <div>
+                <div style="font-size:15px;font-weight:800;">${esc(m.name)}</div>
+                <div class="mono" style="font-size:11px;color:${m.color};font-weight:700;">Level ${bi.level} • Tổng ${fmt(state.stats[curBranch])} XP</div>
+              </div>
+            </div>
+            ${curBranch === 'disc'
+              ? `<button id="btn-edit-disc" class="btn btn-amber btn-sm">✏️ Sửa thưởng Discipline</button>`
+              : `<button id="btn-add-task" class="btn btn-primary btn-sm">+ Thêm nhiệm vụ</button>`}
+          </div>
+          <div class="row mono" style="font-size:11px;margin-bottom:4px;">
+            <span style="color:var(--muted)">${bi.isMax ? 'MAX' : `${fmt(bi.currentXp)} / ${fmt(bi.neededXp)} XP (${bi.percent}%)`}</span>
+            <span class="rem-txt">${remText(bi)}</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${bi.percent}%;background:${m.color}"></div></div>
+        </div>
+      `;
+
+      if (curBranch === 'disc') {
+        const done = doneBranches();
+        box.innerHTML = headerHtml + `
+          <div class="card stack">
+            <div class="row-wrap">
+              <div style="font-size:13px;font-weight:800;">Tiến độ chốt ngày: <span class="mono" style="color:var(--emerald)">${done.length}/6</span> nhánh</div>
+              <span class="badge ${state.discGrantedXp > 0 ? 'b-amber' : 'b-danger'}">${state.discGrantedXp > 0 ? `Đã mở khóa +${state.discGrantedXp} XP / +${state.discGrantedGold}G` : `Tự động +${state.discRewardXp} XP / +${state.discRewardGold}G`}</span>
+            </div>
+            <div class="disc-grid">
+              ${CORE_IDS.map(id => {
+                const cm = META.find(x => x.id === id), ok = (state.dailyXp[id] || 0) > 0;
+                return `<div class="disc-item ${ok ? 'done' : ''}"><span>${ok ? '✓' : '○'} ${esc(cm.short)}</span><span class="mono">${ok ? `+${state.dailyXp[id]}` : '0'}</span></div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-edit-disc').onclick = () => {
+          document.getElementById('md-xp').value = state.discRewardXp;
+          document.getElementById('md-gold').value = state.discRewardGold;
+          document.getElementById('m-disc').classList.remove('hidden');
+        };
+        return;
+      }
+
+      const list = state.tasks[curBranch] || [];
+      box.innerHTML = headerHtml + list.map(t => `
+        <div class="task-card ${t.doneToday ? 'done' : ''}">
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <button class="task-chk" data-tg="${esc(t.id)}">✓</button>
+            <div style="flex:1;min-width:0;cursor:pointer;" data-tg="${esc(t.id)}">
+              <div style="font-size:14px;font-weight:700;">${esc(t.name)}</div>
+              ${t.desc ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(t.desc)}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button class="act-btn" data-ed="${esc(t.id)}">Sửa</button>
+              <button class="act-btn del" data-dl="${esc(t.id)}">Xóa</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;padding-left:36px;">
+            <span class="badge b-emerald mono">+${t.xp} XP</span>
+            <span class="badge b-amber mono">+${t.gold} Gold</span>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('btn-add-task').onclick = () => openTaskModal(curBranch);
+      box.querySelectorAll('[data-tg]').forEach(el => el.onclick = () => toggleTask(curBranch, el.dataset.tg));
+      box.querySelectorAll('[data-ed]').forEach(el => el.onclick = () => openTaskModal(curBranch, el.dataset.ed));
+      box.querySelectorAll('[data-dl]').forEach(el => el.onclick = () => {
+        const t = (state.tasks[curBranch] || []).find(x => x.id === el.dataset.dl);
+        if (!t) return;
+        askConfirm('Xóa nhiệm vụ?', `Xóa "${t.name}"?`, () => {
+          pushUndo();
+          if (t.doneToday) {
+            state.stats[curBranch] = Math.max(0, state.stats[curBranch] - (t.awXp || t.xp));
+            state.dailyXp[curBranch] = Math.max(0, state.dailyXp[curBranch] - (t.awXp || t.xp));
+            state.gold = Math.max(0, state.gold - (t.awGold || t.gold));
+          }
+          state.tasks[curBranch] = state.tasks[curBranch].filter(x => x.id !== t.id);
+          syncDayAndDiscipline(); save(); render();
+        });
+      });
+    }
+
+    function renderHmDetail(ds) {
+      const h = state.history[ds];
+      const br = h?.branches || [];
+      document.getElementById('hm-detail').innerHTML = `
+        <div class="row-wrap">
+          <strong class="mono">${ds} ${ds === state.lastActiveDate ? '(Hôm nay)' : ''}</strong>
+          <div style="display:flex;gap:6px;">
+            ${h?.frozen ? '<span class="badge b-cyan">❄️ Đóng băng</span>' : br.length >= 6 ? '<span class="badge b-amber">👑 Full 6/6</span>' : `<span class="badge b-emerald">${br.length}/6 nhánh</span>`}
+            <span class="badge b-cyan mono">+${h?.xp || 0} XP</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCharts() {
+      document.querySelectorAll('[data-range]').forEach(b => b.classList.toggle('active', b.dataset.range === hmRange));
+      let full = 0, act = 0, mxp = 0, pref = state.lastActiveDate.slice(0, 7);
+      Object.entries(state.history).forEach(([ds, h]) => {
+        if ((h.branches?.length || 0) > 0) act++;
+        if ((h.branches?.length || 0) >= 6) full++;
+        if (ds.startsWith(pref)) mxp += h.xp || 0;
+      });
+      document.getElementById('kpi-full').textContent = full;
+      document.getElementById('kpi-act').textContent = act;
+      document.getElementById('kpi-best').textContent = `${state.bestStreak || 0} ngày`;
+      document.getElementById('kpi-mxp').textContent = fmt(mxp);
+
+      const weeks = hmRange === '1y' ? 52 : hmRange === '6m' ? 26 : 12;
+      const dow = (parseDate(state.lastActiveDate).getDay() + 6) % 7;
+      const start = addDays(addDays(state.lastActiveDate, -dow), -(weeks - 1) * 7);
+      let cols = '';
+      for (let w = 0; w < weeks; w++) {
+        let cells = '';
+        for (let r = 0; r < 7; r++) {
+          const ds = addDays(start, w * 7 + r), fut = diffDays(state.lastActiveDate, ds) > 0, h = state.history[ds];
+          cells += `<div class="hm-cell ${hmClass(h)} ${fut ? 'future' : ''} ${ds === state.lastActiveDate ? 'today' : ''} ${ds === selDate ? 'sel' : ''}" data-ds="${ds}" title="${ds}: ${h?.xp || 0} XP">${h?.frozen ? '❄' : ''}</div>`;
+        }
+        cols += `<div class="hm-col">${cells}</div>`;
+      }
+      document.getElementById('hm-grid').innerHTML = cols;
+      document.querySelectorAll('[data-ds]').forEach(c => c.onclick = () => { selDate = c.dataset.ds; renderCharts(); });
+      renderHmDetail(selDate);
+      const sc = document.getElementById('hm-scroll'); sc.scrollLeft = sc.scrollWidth;
+
+      // Radar SVG
+      const S = 260, C = S / 2, R = 84;
+      const lvs = META.map(m => branchInfo(m.id).level), maxLv = Math.max(5, ...lvs);
+      const pt = (i, r) => { const a = (Math.PI * 2 * i) / 7 - Math.PI / 2; return [C + Math.cos(a) * r, C + Math.sin(a) * r]; };
+      const rings = [0.25,0.5,0.75,1].map(f => `<polygon points="${META.map((_,i)=>pt(i,R*f).join(',')).join(' ')}" fill="none" stroke="#263248"/>`).join('');
+      const axes = META.map((m,i) => {
+        const [x,y] = pt(i,R), [lx,ly] = pt(i,R+26);
+        return `<line x1="${C}" y1="${C}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#263248"/><text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#e2e8f0" font-size="9.5" font-weight="700" text-anchor="middle">${esc(m.short)}</text>`;
+      }).join('');
+      const poly = META.map((_,i) => pt(i, R * Math.max(0.1, lvs[i]/maxLv)).join(',')).join(' ');
+      document.getElementById('radar-wrap').innerHTML = `<svg viewBox="0 0 ${S} ${S}" width="100%" style="max-width:270px">${rings}${axes}<polygon points="${poly}" fill="rgba(16,185,129,0.25)" stroke="#10b981" stroke-width="2"/></svg>`;
+
+      // Ranking Bars
+      const sorted = META.map(m => ({ ...m, xp: state.stats[m.id] || 0, info: branchInfo(m.id) })).sort((a,b) => b.xp - a.xp);
+      const top = Math.max(50, sorted[0].xp);
+      document.getElementById('rank-wrap').innerHTML = sorted.map((r, i) => `
+        <div>
+          <div class="row mono" style="font-size:11px;margin-bottom:3px;">
+            <strong>#${i+1} ${r.ico} ${esc(r.short)}</strong>
+            <span style="color:${r.color}">Lv.${r.info.level} • ${fmt(r.xp)} XP</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(r.xp/top*100)}%;background:${r.color}"></div></div>
+          <div class="rem-txt" style="font-size:10px;margin-top:2px;">${remText(r.info)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderJournal() {
+      document.getElementById('j-moods').innerHTML = MOODS.map(m => `<button type="button" class="mood-btn ${curMood === m.l ? 'active' : ''}" data-md="${m.l}"><span style="font-size:16px">${m.e}</span><span>${m.l}</span></button>`).join('');
+      document.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { curMood = b.dataset.md; renderJournal(); });
+      const claimed = ensureHist(state.lastActiveDate).journalClaimed;
+      document.getElementById('j-badge').textContent = claimed ? 'Đã nhận +15 XP ✓' : '+15 XP Mental';
+      document.getElementById('j-submit').textContent = claimed ? 'Cập nhật Nhật Ký hôm nay' : 'Lưu Nhật Ký (+15 XP Mental Health)';
+
+      const sl = [...state.journal].slice(0, 14).reverse();
+      if (!sl.length) {
+        document.getElementById('j-trend').innerHTML = `<div style="text-align:center;color:var(--dim);font-size:12px;padding:18px;">Chưa có dữ liệu check-in.</div>`;
+      } else {
+        const w = Math.max(300, sl.length * 36), h = 130, xAt = i => sl.length === 1 ? w/2 : 20 + i*(w-40)/(sl.length-1);
+        const ep = sl.map((e,i) => `${xAt(i).toFixed(1)},${(14 + 90*(1-e.energy/100)).toFixed(1)}`).join(' ');
+        const sp = sl.map((e,i) => `${xAt(i).toFixed(1)},${(14 + 90*(1-Math.min(18,e.sleep)/18)).toFixed(1)}`).join(' ');
+        const lbls = sl.map((e,i) => `<text x="${xAt(i).toFixed(1)}" y="122" fill="#94a3b8" font-size="8.5" text-anchor="middle">${e.date.slice(5)}</text>`).join('');
+        document.getElementById('j-trend').innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="min-width:260px">${sl.length>1?`<polyline points="${ep}" fill="none" stroke="#10b981" stroke-width="2"/><polyline points="${sp}" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,3"/>`:''}${lbls}</svg><div style="display:flex;gap:12px;justify-content:center;font-size:10px;color:var(--muted);"><span><b style="color:#10b981">●</b> Năng lượng (%)</span><span><b style="color:#a78bfa">●</b> Giờ ngủ (h)</span></div>`;
+      }
+
+      document.getElementById('j-list').innerHTML = state.journal.length ? state.journal.map(e => `
+        <div class="list-item">
+          <div class="row-wrap" style="margin-bottom:4px;">
+            <span class="badge b-emerald">${esc(e.mood)}</span>
+            <span class="mono" style="font-size:11px;color:var(--muted)">NL ${e.energy}% • Ngủ ${e.sleep}h • ${esc(e.date)}</span>
+          </div>
+          <div>${esc(e.note || '(Không có ghi chú)')}</div>
+        </div>
+      `).join('') : `<div style="text-align:center;color:var(--dim);font-size:12px;padding:12px;">Chưa có bản ghi nào.</div>`;
+    }
+
+    function renderShop() {
+      document.getElementById('shop-gold').textContent = `🪙 ${fmt(state.gold)} Gold`;
+      document.getElementById('shop-frz').textContent = `${state.freezeCards} thẻ`;
+      document.getElementById('btn-buy-frz').disabled = state.gold < FREEZE_COST;
+      document.getElementById('shop-grid').innerHTML = state.rewards.map(r => `
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;justify-content:space-between;">
+          <div class="row">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span style="font-size:22px">${esc(r.icon||'🎁')}</span>
+              <div style="min-width:0;"><div style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.name)}</div><div class="mono" style="font-size:11px;color:#fcd34d">${r.cost} Gold</div></div>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <button class="act-btn" data-erw="${esc(r.id)}">Sửa</button>
+              <button class="act-btn del" data-drw="${esc(r.id)}">Xóa</button>
+            </div>
+          </div>
+          <button class="btn ${state.gold >= r.cost ? 'btn-amber' : 'btn-ghost'} btn-sm" data-brw="${esc(r.id)}" ${state.gold >= r.cost ? '' : 'disabled'}>Đổi thưởng (${r.cost}G)</button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-brw]').forEach(b => b.onclick = () => {
+        const r = state.rewards.find(x => x.id === b.dataset.brw);
+        if (!r || state.gold < r.cost) return;
+        askConfirm('Đổi thưởng?', `Dùng ${r.cost} Gold để đổi "${r.name}"?`, () => {
+          pushUndo(); state.gold -= r.cost;
+          state.redemptions.unshift({ name: r.name, cost: r.cost, icon: r.icon, date: state.lastActiveDate });
+          chime([659, 880], 0.12); toast(`Đã đổi: ${r.name}!`, '#fcd34d'); save(); render();
+        });
+      });
+      document.querySelectorAll('[data-erw]').forEach(b => b.onclick = () => {
+        const r = state.rewards.find(x => x.id === b.dataset.erw);
+        if (!r) return;
+        document.getElementById('mr-title').textContent = 'Sửa phần thưởng';
+        document.getElementById('mr-id').value = r.id;
+        document.getElementById('mr-name').value = r.name;
+        document.getElementById('mr-cost').value = r.cost;
+        document.getElementById('mr-icon').value = r.icon || '🎁';
+        document.getElementById('m-rw').classList.remove('hidden');
+      });
+      document.querySelectorAll('[data-drw]').forEach(b => b.onclick = () => {
+        state.rewards = state.rewards.filter(x => x.id !== b.dataset.drw); save(); renderShop();
+      });
+      document.getElementById('shop-log').innerHTML = state.redemptions.length
+        ? state.redemptions.map(x => `<div class="list-item row"><span>${esc(x.icon||'🎁')} ${esc(x.name)}</span><span class="mono" style="color:#fcd34d">-${x.cost}G • ${esc(x.date)}</span></div>`).join('')
+        : `<div style="text-align:center;color:var(--dim);font-size:12px;padding:10px;">Chưa đổi phần thưởng nào.</div>`;
+    }
+
+    function renderXpModal() {
+      const isTot = xpTab === 'total';
+      document.getElementById('xpt-total').classList.toggle('active', isTot);
+      document.getElementById('xpt-skill').classList.toggle('active', !isTot);
+      const tiers = isTot ? TOTAL_TIERS : SKILL_TIERS;
+      const lv = isTot ? mainInfo().level : branchInfo(curBranch).level;
+      document.getElementById('xpt-desc').textContent = isTot
+        ? 'Áp dụng cho Level Nhân Vật Chính (tổng XP cả 7 nhánh). MAX Level 100 = 215.700 XP.'
+        : 'Áp dụng cho từng nhánh trong 7 nhánh kỹ năng. MAX Level 100 = 57.900 XP.';
+      let cum = 0;
+      document.getElementById('xpt-body').innerHTML = `<table class="xp-tbl"><thead><tr><th>Chặng</th><th>XP/Cấp</th><th>Tổng chặng</th><th>Tích lũy</th></tr></thead><tbody>${
+        tiers.map(([a,b,x]) => {
+          const sum = (b - a + 1) * x; cum += sum;
+          const cur = lv >= a && (b === 99 ? lv <= 100 : lv <= b);
+          return `<tr class="${cur ? 'cur' : ''}"><td>Lv ${a}→${b===99?100:b} ${cur?'◀':''}</td><td class="mono">${fmt(x)}</td><td class="mono">${fmt(sum)}</td><td class="mono">${fmt(cum)}</td></tr>`;
+        }).join('')
+      }</tbody></table>`;
+    }
+
+    function render() {
+      renderHeader(); renderStats(); renderSkills(); renderCharts(); renderJournal(); renderShop();
+    }
+
+    function switchTab(t) {
+      curTab = t;
+      ['stats','skills','charts','journal','shop'].forEach(id => document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== t));
+      document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Event Wiring
+    document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.getElementById('btn-go-charts').onclick = () => switchTab('charts');
+    document.getElementById('btn-close-banner').onclick = () => document.getElementById('day-banner').classList.add('hidden');
+    document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { hmRange = b.dataset.range; renderCharts(); });
+    document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => document.getElementById(b.dataset.close).classList.add('hidden'));
+    document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', e => { if (e.target === bg) bg.classList.add('hidden'); }));
+
+    document.getElementById('btn-undo').onclick = () => {
+      if (!state.undo.length) return;
+      Object.assign(state, JSON.parse(state.undo.pop()));
+      save(); render(); toast('Đã hoàn tác!', '#7dd3fc');
+    };
+    document.getElementById('btn-sound').onclick = () => { state.sound = !state.sound; save(); renderHeader(); };
+    document.getElementById('btn-open-xp-tbl').onclick = () => { xpTab = 'total'; renderXpModal(); document.getElementById('m-xp').classList.remove('hidden'); };
+    document.getElementById('xpt-total').onclick = () => { xpTab = 'total'; renderXpModal(); };
+    document.getElementById('xpt-skill').onclick = () => { xpTab = 'skill'; renderXpModal(); };
+
+    document.getElementById('mt-form').onsubmit = e => {
+      e.preventDefault();
+      const bid = document.getElementById('mt-bid').value, tid = document.getElementById('mt-tid').value;
+      const name = document.getElementById('mt-name').value.trim(), desc = document.getElementById('mt-desc').value.trim();
+      const xp = Math.min(200, Math.max(5, parseInt(document.getElementById('mt-xp').value, 10) || 20));
+      const gold = Math.min(200, Math.max(0, parseInt(document.getElementById('mt-gold').value, 10) || 0));
+      if (!name) return;
+      pushUndo();
+      if (tid) {
+        const t = (state.tasks[bid] || []).find(x => x.id === tid);
+        if (t) {
+          if (t.doneToday) {
+            const dx = xp - (t.awXp || t.xp), dg = gold - (t.awGold || t.gold);
+            state.stats[bid] = Math.max(0, state.stats[bid] + dx);
+            state.dailyXp[bid] = Math.max(0, state.dailyXp[bid] + dx);
+            state.gold = Math.max(0, state.gold + dg);
+            t.awXp = xp; t.awGold = gold;
+          }
+          t.name = name; t.desc = desc; t.xp = xp; t.gold = gold;
+        }
+      } else {
+        state.tasks[bid].push({ id: 't_' + Date.now(), name, desc, xp, gold, doneToday: false, awXp: 0, awGold: 0 });
+      }
+      syncDayAndDiscipline(); save(); render();
+      document.getElementById('m-task').classList.add('hidden');
+    };
+
+    document.getElementById('md-form').onsubmit = e => {
+      e.preventDefault();
+      state.discRewardXp = Math.min(200, Math.max(10, parseInt(document.getElementById('md-xp').value, 10) || 50));
+      state.discRewardGold = Math.min(200, Math.max(0, parseInt(document.getElementById('md-gold').value, 10) || 30));
+      save(); renderSkills(); document.getElementById('m-disc').classList.add('hidden');
+      toast('Đã cập nhật thưởng Discipline!', '#fcd34d');
+    };
+
+    document.getElementById('j-en').oninput = e => document.getElementById('j-en-val').textContent = `${e.target.value}%`;
+    document.getElementById('j-sl').oninput = e => document.getElementById('j-sl-val').textContent = `${e.target.value}h`;
+    document.getElementById('j-form').onsubmit = e => {
+      e.preventDefault();
+      const energy = Number(document.getElementById('j-en').value), sleep = Number(document.getElementById('j-sl').value);
+      const note = document.getElementById('j-note').value.trim(), today = state.lastActiveDate;
+      pushUndo();
+      const idx = state.journal.findIndex(j => j.date === today);
+      const entry = { date: today, mood: curMood, energy, sleep, note };
+      if (idx >= 0) state.journal[idx] = entry; else state.journal.unshift(entry);
+      const h = ensureHist(today);
+      if (!h.journalClaimed) {
+        h.journalClaimed = true;
+        const oldM = mainInfo().level, oldB = branchInfo('mental').level;
+        state.stats.mental += JOURNAL_XP; state.dailyXp.mental += JOURNAL_XP;
+        toast(`+${JOURNAL_XP} XP Mental Health!`, '#f472b6');
+        const newM = mainInfo().level, newB = branchInfo('mental').level;
+        if (newM > oldM) showLevelUp('Nhân Vật Chính', newM, '#f59e0b', true);
+        else if (newB > oldB) showLevelUp('Mental Health', newB, '#f472b6', false);
+        else chime([587], 0.08);
+      } else { toast('Đã cập nhật Nhật Ký!', '#6ee7b7'); }
+      syncDayAndDiscipline(); save(); render();
+    };
+
+    document.getElementById('btn-buy-frz').onclick = () => {
+      if (state.gold < FREEZE_COST) return;
+      pushUndo(); state.gold -= FREEZE_COST; state.freezeCards += 1;
+      state.redemptions.unshift({ name: 'Thẻ Đóng Băng Streak', cost: FREEZE_COST, icon: '❄️', date: state.lastActiveDate });
+      chime([659, 880], 0.1); toast('Đã mua 1 Thẻ Đóng Băng ❄️', '#7dd3fc'); save(); render();
+    };
+    document.getElementById('btn-add-rw').onclick = () => {
+      document.getElementById('mr-title').textContent = 'Thêm phần thưởng';
+      document.getElementById('mr-id').value = ''; document.getElementById('mr-name').value = '';
+      document.getElementById('mr-cost').value = 60; document.getElementById('mr-icon').value = '🎁';
+      document.getElementById('m-rw').classList.remove('hidden');
+    };
+    document.getElementById('mr-form').onsubmit = e => {
+      e.preventDefault();
+      const id = document.getElementById('mr-id').value;
+      const item = { id: id || ('r_' + Date.now()), name: document.getElementById('mr-name').value.trim(), cost: Math.max(5, parseInt(document.getElementById('mr-cost').value, 10) || 60), icon: document.getElementById('mr-icon').value.trim() || '🎁' };
+      if (id) { const idx = state.rewards.findIndex(x => x.id === id); if (idx >= 0) state.rewards[idx] = item; }
+      else state.rewards.push(item);
+      save(); renderShop(); document.getElementById('m-rw').classList.add('hidden');
+    };
+
+    document.getElementById('btn-settings').onclick = () => {
+      document.getElementById('cfg-date').textContent = state.lastActiveDate;
+      document.getElementById('btn-sim-real').classList.toggle('hidden', !state.virtualDayOffset);
+      document.getElementById('m-settings').classList.remove('hidden');
+    };
+    document.getElementById('btn-sim-next').onclick = () => {
+      state.virtualDayOffset = (state.virtualDayOffset || 0) + 1;
+      advanceDay(effectiveToday());
+      document.getElementById('m-settings').classList.add('hidden'); render();
+    };
+    document.getElementById('btn-sim-real').onclick = () => {
+      state.virtualDayOffset = 0; state.lastActiveDate = realToday(); selDate = state.lastActiveDate;
+      ensureHist(state.lastActiveDate); save();
+      document.getElementById('m-settings').classList.add('hidden'); render();
+      toast('Đã quay về ngày thực!', '#7dd3fc');
+    };
+    document.getElementById('btn-export').onclick = () => {
+      try {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+        a.download = `life_rpg_backup_${state.lastActiveDate}.json`;
+        a.click(); URL.revokeObjectURL(a.href); toast('Đã xuất file JSON!', '#6ee7b7');
+      } catch (e) { toast('Lỗi xuất JSON', '#fda4af'); }
+    };
+    document.getElementById('inp-import').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          state = normalizeState(JSON.parse(r.result)); selDate = state.lastActiveDate;
+          save(); render(); document.getElementById('m-settings').classList.add('hidden');
+          toast('Đã nhập file JSON thành công!', '#6ee7b7');
+        } catch (err) { toast('File JSON không hợp lệ!', '#fda4af'); }
+      };
+      r.readAsText(f); e.target.value = '';
+    };
+    document.getElementById('btn-restore').onclick = () => askConfirm('Khôi phục nhiệm vụ mặc định?', 'Giữ nguyên toàn bộ XP, Level, Gold, Streak và lịch sử.', () => {
+      state.tasks = defaultTasks(); CORE_IDS.forEach(id => state.dailyXp[id] = 0);
+      state.discGrantedXp = 0; state.discGrantedGold = 0;
+      syncDayAndDiscipline(); save(); document.getElementById('m-settings').classList.add('hidden'); render();
+    });
+    document.getElementById('btn-reset').onclick = () => askConfirm('Reset toàn bộ?', 'Tất cả chỉ số, Gold, Streak, Nhật Ký sẽ về Level 1 (0 XP).', () => {
+      state = freshState(); selDate = state.lastActiveDate; save();
+      document.getElementById('m-settings').classList.add('hidden'); render();
+      toast('Đã reset về Level 1 (0 XP)!', '#fda4af');
+    });
+    document.getElementById('cf-ok').onclick = () => {
+      document.getElementById('m-confirm').classList.add('hidden');
+      if (typeof confirmFn === 'function') { const fn = confirmFn; confirmFn = null; fn(); }
+    };
+
+    // Boot
+    if (diffDays(state.lastActiveDate, effectiveToday()) > 0) advanceDay(effectiveToday());
+    else ensureHist(state.lastActiveDate);
+    selDate = state.lastActiveDate;
+    switchTab('stats');
+  </script>
+</body>
+</html>
